@@ -1,0 +1,16 @@
+{
+  "name": "lampung-jagung-pakan-webgis",
+  "version": "1.0.0",
+  "description": "WebGIS Keterkaitan Sentra Produksi Jagung dan Industri Pakan Ternak Provinsi Lampung",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "reset": "node seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.0.0",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0"
+  }
+}
