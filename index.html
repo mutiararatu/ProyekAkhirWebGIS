@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS — Keterkaitan Sentra Produksi Jagung &amp; Industri Pakan Ternak Provinsi Lampung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Section 1: Hero Section -->
+  <section id="hero" class="hero">
+    <div class="hero-top-actions">
+      <div class="year-pill">
+        <label for="yearSelect">Tahun</label>
+        <select id="yearSelect"></select>
+      </div>
+      <span id="adminBadge" class="admin-badge admin-hidden">Admin</span>
+      <button id="btnOpenEditor" class="btn btn-amber btn-sm admin-hidden">+ Perbarui Data</button>
+      <button id="btnLoginAdmin" class="btn-login-sm">Login Admin</button>
+      <button id="btnLogout" class="btn-login-sm admin-hidden">Logout</button>
+    </div>
+    <div class="hero-pattern" aria-hidden="true"></div>
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <span class="hero-badge">Sistem Informasi Geografis &bull; Provinsi Lampung</span>
+        <h1>Analisis Keterkaitan Sentra Produksi Jagung dengan Industri Pakan Ternak</h1>
+        <p class="hero-sub">
+          Portal WebGIS interaktif untuk memetakan distribusi tingkat produksi jagung di 15 kabupaten/kota
+          serta mengukur kedekatan geografisnya terhadap 15 lokasi industri pakan ternak di Provinsi Lampung.
+        </p>
+        <div class="hero-cta">
+          <a href="#peta" class="btn btn-amber btn-lg">Jelajahi Peta Interaktif &darr;</a>
+          <a href="#tentang" class="btn btn-outline-brown btn-lg">Lihat Ringkasan Data</a>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-card">
+          <div class="hero-card-tag">Ringkasan Spasial (<span class="yr-lbl">2025</span>)</div>
+          <div class="hero-stat-row">
+            <span>Wilayah Cakupan</span>
+            <strong>13 Kab &amp; 2 Kota</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>Industri Pakan Terdata</span>
+            <strong>15 Unit (6 PT, 9 UMKM)</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>Metode Klasifikasi</span>
+            <strong>Jenks Natural Breaks (k=3)</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>Proyeksi Pengukuran</span>
+            <strong class="mono">EPSG:32748 (UTM 48S)</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Latar Belakang, Metode & 4 KPI Cards -->
+  <section id="tentang" class="section-white">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">Tentang Penelitian</span>
+        <h2>Latar Belakang &amp; Pendekatan Spasial</h2>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>Latar Belakang Masalah</h3>
+          <p>
+            Jagung merupakan komoditas bahan baku utama industri pakan ternak di Provinsi Lampung.
+            Tingkat produksi jagung berbeda antar kabupaten/kota, sementara lokasi industri pakan ternak
+            tersebar di beberapa koridor wilayah tertentu. Penelitian ini mengkaji bagaimana pola keterkaitan
+            spasial dan kedekatan jarak geografis antara kedua objek tersebut.
+          </p>
+        </div>
+        <div class="about-card">
+          <h3>Tujuan &amp; Metode Analisis</h3>
+          <p>
+            Produksi jagung diklasifikasikan menjadi kelas <strong>Rendah, Sedang, dan Tinggi</strong> menggunakan
+            metode <strong>Jenks Natural Breaks</strong>. Kedekatan wilayah ke industri pakan terdekat dihitung
+            secara metrik pada proyeksi <strong>EPSG:32748</strong> menggunakan jarak garis lurus (<em>Euclidean</em>)
+            dari titik representatif kabupaten/kota (<em>Point on Surface</em>).
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-amber">&#127805;</div>
+          <div>
+            <span class="kpi-label">Total Produksi (<span class="yr-lbl">2025</span>)</span>
+            <strong class="kpi-val" id="kpiTotalProd">-</strong>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-green">&#11088;</div>
+          <div>
+            <span class="kpi-label">Sentra Tinggi (Jenks)</span>
+            <strong class="kpi-val" id="kpiSentraTinggi">-</strong>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-blue">&#127981;</div>
+          <div>
+            <span class="kpi-label">Industri Pakan Ternak</span>
+            <strong class="kpi-val" id="kpiIndustri">15 Unit</strong>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-brown">&#128207;</div>
+          <div>
+            <span class="kpi-label">Rentang Jarak Terdekat</span>
+            <strong class="kpi-val" id="kpiJarak">-</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Peta Interaktif Utama -->
+  <section id="peta" class="section-tint">
+    <div class="container">
+      <div class="section-head-row">
+        <div>
+          <span class="section-kicker">Workspace WebGIS</span>
+          <h2>Peta Interaktif Sebaran &amp; Keterkaitan Spasial</h2>
+          <p class="section-sub">Klik wilayah kabupaten/kota atau titik pabrik untuk melihat detail data. Gunakan kontrol di kiri untuk mengganti mode peta dan filter.</p>
+        </div>
+        <span class="scope-badge">Fokus: Kedekatan Geografis &bull; Bukan bukti transaksi jual-beli aktual</span>
+      </div>
+
+      <div class="map-workspace">
+        <!-- Left Sidebar inside Map Container -->
+        <aside class="map-sidebar">
+          <div class="ctrl-block">
+            <div class="ctrl-title">Mode Peta Tematik</div>
+            <div class="mode-grid" id="modeButtons">
+              <button class="mode-btn active" data-mode="keterkaitan">
+                <strong>Keterkaitan</strong><span>Produksi + Jarak</span>
+              </button>
+              <button class="mode-btn" data-mode="produksi">
+                <strong>Sentra Jagung</strong><span>Jenks (k=3)</span>
+              </button>
+              <button class="mode-btn" data-mode="industri">
+                <strong>15 Industri</strong><span>UMKM &amp; Non</span>
+              </button>
+              <button class="mode-btn" data-mode="jarak">
+                <strong>Jarak Hub</strong><span>Euclidean (km)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ctrl-block">
+            <div class="ctrl-title">Pencarian Wilayah / Industri</div>
+            <input type="text" id="searchInput" class="input" placeholder="Ketik nama kab/kota atau pabrik..." />
+            <div id="searchResults" class="search-results"></div>
+          </div>
+
+          <div class="ctrl-block">
+            <div class="ctrl-title">Filter &amp; Layer</div>
+            <label class="field-label">Skala Industri Pakan</label>
+            <div class="chip-row" id="scaleFilter">
+              <button class="chip active" data-val="ALL">Semua (15)</button>
+              <button class="chip" data-val="Non-UMKM">Non-UMKM (6)</button>
+              <button class="chip" data-val="UMKM">UMKM (9)</button>
+            </div>
+
+            <label class="field-label" style="margin-top:10px;">Presisi Koordinat</label>
+            <div class="chip-row" id="precisionFilter">
+              <button class="chip active" data-val="ALL">Semua (15)</button>
+              <button class="chip" data-val="FACTORY">Titik Pabrik (3)</button>
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-item"><input type="checkbox" id="chkPolygons" checked /> Poligon Kab/Kota</label>
+              <label class="toggle-item"><input type="checkbox" id="chkIndustries" checked /> Titik Industri Pakan</label>
+              <label class="toggle-item"><input type="checkbox" id="chkLines" checked /> Garis Jarak Terdekat</label>
+              <label class="toggle-item"><input type="checkbox" id="chkRepPoints" /> Titik Representatif Kab/Kota</label>
+              <label class="toggle-item"><input type="checkbox" id="chkDigitasiSentra" /> Digitasi Sentra Jagung (2021–2025)</label>
+              <label class="toggle-item"><input type="checkbox" id="chkDigitasiIndustri" /> Digitasi Industri (Status Verifikasi)</label>
+              <label class="toggle-item"><input type="checkbox" id="chkLabels" checked /> Label Wilayah</label>
+            </div>
+
+            <label class="field-label" for="basemapSelect" style="margin-top:10px;">Basemap Peta Dasar</label>
+            <select id="basemapSelect" class="input">
+              <option value="esri_topo">Esri World Topo (Jalan &amp; Kontur)</option>
+              <option value="esri_street">Esri World Street Map</option>
+              <option value="esri_light">Esri Light Gray Canvas</option>
+              <option value="satellite">Esri World Imagery (Satelit)</option>
+              <option value="osm">OpenStreetMap (khusus http/https)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-block">
+            <div class="ctrl-title">Legenda (<span id="legendYear">2025</span>)</div>
+            <div id="legendContent" class="legend-content"></div>
+          </div>
+        </aside>
+
+        <!-- Leaflet Map Canvas -->
+        <div id="map" class="map-canvas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Grafik, Tipologi & Tabel Data -->
+  <section id="statistik" class="section-white">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">Statistik &amp; Analisis</span>
+        <h2>Grafik Produksi, Tipologi, &amp; Tabel Data (<span class="yr-lbl">2025</span>)</h2>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>Produksi Jagung per Kabupaten/Kota (ton)</h3>
+            <span class="badge badge-green">Jenks Natural Breaks</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="prodChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>Ringkasan Tipologi Keterkaitan</h3>
+            <span class="badge badge-amber">15 Wilayah</span>
+          </div>
+          <div id="typologySummary" class="typology-list"></div>
+
+          <div id="metodologi" class="method-box">
+            <h4>Catatan Metodologi &amp; Keterbatasan</h4>
+            <ul>
+              <li><strong>Klasifikasi:</strong> Jenks Natural Breaks ($k=3$) dihitung ulang otomatis saat tahun/data diperbarui.</li>
+              <li><strong>Jarak Euclidean:</strong> Diukur pada <span class="mono">EPSG:32748</span> dari <em>Point on Surface</em> kab/kota, bukan seluruh lahan tani.</li>
+              <li><strong>Network Analysis:</strong> Belum dilakukan karena belum tersedia layer vektor jaringan jalan topologis.</li>
+              <li><strong>Presisi Industri:</strong> Hanya industri berstatus <em>Terverifikasi lokasi pabrik</em> atau <em>Terverifikasi alamat</em> yang ditampilkan sebagai titik dan dihitung jaraknya; status <em>Belum terverifikasi</em> hanya tampil di tabel.</li>
+              <li><strong>Penyimpanan Server &amp; Role Admin:</strong> Data produksi jagung dan industri disimpan terpusat di database server (<span class="mono">database.db</span>). Hanya <strong>Admin</strong> yang dapat menambah atau mengubah data, dan perubahan langsung berlaku untuk semua pengguna.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabbed Data Tables -->
+      <div class="panel-card" style="margin-top: 24px;">
+        <div class="table-tabs-bar">
+          <div class="table-tabs">
+            <button class="tab-btn active" data-tab="table">Tabel Hasil Analisis (<span class="yr-lbl">2025</span>)</button>
+            <button class="tab-btn" data-tab="directory">Direktori 15 Industri Pakan</button>
+          </div>
+          <button id="btnExportCsv" class="btn btn-green btn-sm">Unduh CSV Analisis</button>
+        </div>
+
+        <div class="tab-body active" id="tab-table">
+          <p class="muted-note">Klik salah satu baris kabupaten/kota untuk menyorot wilayahnya di peta interaktif.</p>
+          <div class="table-scroll">
+            <table class="data-table" id="analysisTable">
+              <thead>
+                <tr>
+                  <th>Kab/Kota</th>
+                  <th>Produksi (ton)</th>
+                  <th>Kelas Sentra</th>
+                  <th>Industri Terdekat</th>
+                  <th>Jarak (km)</th>
+                  <th>Tipologi Keterkaitan</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-body" id="tab-directory">
+          <p class="muted-note">Klik salah satu baris industri untuk langsung menyorot titiknya di peta interaktif.</p>
+          <div class="table-scroll">
+            <table class="data-table" id="industryTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nama Industri</th>
+                  <th>Skala</th>
+                  <th>Alamat</th>
+                  <th>Kabupaten</th>
+                  <th>Presisi Koordinat</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Footer -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <h4>Analisis Keterkaitan Sentra Produksi Jagung dengan Industri Pakan Ternak</h4>
+        <p>Portal WebGIS Penelitian Berbasis Sistem Informasi Geografis di Provinsi Lampung.</p>
+      </div>
+      <div>
+        <h4>Sumber Data</h4>
+        <p>Data Produksi Jagung Kab/Kota Lampung (2021–2025) &bull; Direktori Industri Pakan Ternak Dinas Peternakan dan Kesehatan Hewan Provinsi Lampung (15 Unit).</p>
+      </div>
+      <div>
+        <h4>Informasi Teknis</h4>
+        <p>Proyeksi Analisis: <span class="mono">EPSG:32748</span> &bull; Tahun Penelitian: 2025 / 2026</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal: Dynamic Production Data Editor -->
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3>Pembaruan Data Produksi Jagung (SIG Dinamis)</h3>
+          <p>Bersifat semi-otomatis: masukkan atau perbarui angka produksi (ton), lalu sistem menghitung ulang klasifikasi Jenks dan memperbarui peta serta grafik.</p>
+        </div>
+        <button id="btnCloseModal" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-toolbar">
+        <label>Pilih / Tambah Tahun:
+          <input type="number" id="editYearInput" class="input input-sm" value="2025" min="2015" max="2035" />
+        </label>
+        <div style="display:flex; gap:8px;">
+          <button id="btnResetData" class="btn btn-light btn-sm">Reset Data</button>
+          <button id="btnSaveYearData" class="btn btn-green btn-sm">Simpan &amp; Terapkan</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <table class="data-table" id="editorTable">
+          <thead>
+            <tr>
+              <th>Kode BPS</th>
+              <th>Kabupaten / Kota</th>
+              <th>Produksi Jagung (ton)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Login Admin -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal login-modal">
+      <div class="modal-head">
+        <div>
+          <h3>Login Admin</h3>
+          <p>Masuk untuk mengelola data produksi jagung dan industri pakan ternak.</p>
+        </div>
+        <button id="btnCloseLogin" class="btn-close">&times;</button>
+      </div>
+      <form id="loginForm" class="modal-body">
+        <div class="form-field" style="margin-bottom:10px;">
+          <label for="loginUser">Username</label>
+          <input type="text" id="loginUser" class="input" required />
+        </div>
+        <div class="form-field" style="margin-bottom:6px;">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" class="input" required />
+        </div>
+        <div id="loginError" class="form-err"></div>
+        <button type="submit" class="btn btn-green btn-sm" style="width:100%; margin-top:6px;">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Admin Data Manager (Produksi, Industri, Audit Log) -->
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal admin-modal">
+      <div class="modal-head">
+        <div>
+          <h3>Kelola Data WebGIS (Admin)</h3>
+          <p>Perubahan langsung disimpan ke database server dan memperbarui peta untuk semua pengguna.</p>
+        </div>
+        <button id="btnCloseAdminModal" class="btn-close">&times;</button>
+      </div>
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab-btn active" data-pane="produksi">Produksi Jagung</button>
+        <button type="button" class="admin-tab-btn" data-pane="industri">Industri Pakan Ternak</button>
+        <button type="button" class="admin-tab-btn" data-pane="audit">Riwayat Perubahan</button>
+      </div>
+      <div class="modal-body">
+        <!-- Pane A: Produksi -->
+        <div id="adm-pane-produksi" class="admin-tab-pane active">
+          <form id="admProdForm">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="admProdKab">Kabupaten / Kota</label>
+                <select id="admProdKab" class="input" required></select>
+              </div>
+              <div class="form-field">
+                <label for="admProdTahun">Tahun</label>
+                <input type="number" id="admProdTahun" class="input" min="2000" max="2100" required />
+              </div>
+              <div class="form-field">
+                <label for="admProdJumlah">Jumlah Produksi (ton)</label>
+                <input type="number" step="0.01" min="0" id="admProdJumlah" class="input" required />
+              </div>
+              <div class="form-field">
+                <label for="admProdSatuan">Satuan</label>
+                <input type="text" id="admProdSatuan" class="input" value="ton" required />
+              </div>
+              <div class="form-field full">
+                <label for="admProdSumber">Sumber Data</label>
+                <input type="text" id="admProdSumber" class="input" value="BPS / Dinas Pertanian" />
+              </div>
+            </div>
+            <div id="admProdError" class="form-err"></div>
+            <button type="submit" class="btn btn-green btn-sm">Simpan / Tambah Produksi</button>
+          </form>
+
+          <div class="table-scroll" style="max-height:220px; margin-top:14px;">
+            <table class="data-table" id="admProdTable">
+              <thead>
+                <tr>
+                  <th>Tahun</th>
+                  <th>Kabupaten / Kota</th>
+                  <th>Produksi (ton)</th>
+                  <th>Sumber</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pane B: Industri -->
+        <div id="adm-pane-industri" class="admin-tab-pane">
+          <form id="admIndForm" style="margin-bottom:16px;">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="admIndNama">Nama Industri</label>
+                <input type="text" id="admIndNama" class="input" required />
+              </div>
+              <div class="form-field">
+                <label for="admIndKab">Kabupaten / Kota</label>
+                <select id="admIndKab" class="input" required></select>
+              </div>
+              <div class="form-field">
+                <label for="admIndKec">Kecamatan</label>
+                <input type="text" id="admIndKec" class="input" />
+              </div>
+              <div class="form-field">
+                <label for="admIndDesa">Desa / Kampung</label>
+                <input type="text" id="admIndDesa" class="input" />
+              </div>
+              <div class="form-field full">
+                <label for="admIndAlamat">Alamat Lengkap</label>
+                <input type="text" id="admIndAlamat" class="input" />
+              </div>
+              <div class="form-field">
+                <label for="admIndJenis">Jenis Industri</label>
+                <select id="admIndJenis" class="input" required>
+                  <option value="Non-UMKM">Non-UMKM</option>
+                  <option value="UMKM">UMKM</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="admIndStatus">Status Koordinat</label>
+                <select id="admIndStatus" class="input" required>
+                  <option value="Terverifikasi lokasi pabrik">Terverifikasi lokasi pabrik</option>
+                  <option value="Terverifikasi alamat">Terverifikasi alamat</option>
+                  <option value="Belum terverifikasi">Belum terverifikasi</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="admIndLat">Latitude (-6.2 s/d -3.7)</label>
+                <input type="number" step="0.000001" id="admIndLat" class="input" placeholder="-5.399365" />
+              </div>
+              <div class="form-field">
+                <label for="admIndLon">Longitude (103.6 s/d 105.9)</label>
+                <input type="number" step="0.000001" id="admIndLon" class="input" placeholder="105.364700" />
+              </div>
+              <div class="form-field full">
+                <label for="admIndSumber">Sumber Koordinat</label>
+                <input type="text" id="admIndSumber" class="input" placeholder="GPS Lapangan / Google Maps / Direktori" />
+              </div>
+            </div>
+            <div id="admIndError" class="form-err"></div>
+            <div style="display:flex; gap:8px;">
+              <button type="submit" id="btnIndSubmit" class="btn btn-green btn-sm">Tambah Industri</button>
+              <button type="button" id="btnIndCancelEdit" class="btn btn-light btn-sm admin-hidden">Batal Edit</button>
+            </div>
+          </form>
+
+          <div class="table-scroll" style="max-height:220px;">
+            <table class="data-table" id="admIndTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nama Industri</th>
+                  <th>Kabupaten</th>
+                  <th>Jenis</th>
+                  <th>Status Koordinat</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pane C: Audit Log -->
+        <div id="adm-pane-audit" class="admin-tab-pane">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="muted-note" style="margin:0;">100 aktivitas perubahan terakhir oleh admin.</span>
+            <button type="button" id="btnAdminReset" class="btn-danger-sm">Reset ke Data Awal</button>
+          </div>
+          <div class="table-scroll" style="max-height:300px;">
+            <table class="data-table" id="admAuditTable">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>User</th>
+                  <th>Aksi</th>
+                  <th>Ringkasan</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastNotice" class="toast">Data tersimpan</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="data/lampung_data.js"></script>
+  <script src="data/digitasi_layers.js"></script>
+  <script src="app.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
